@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     ai_provider: Literal["gemini", "test"] = "gemini"
 
     railway_environment_id: str = ""
+
+    @field_validator("gemini_api_key")
+    @classmethod
+    def trim_gemini_key(cls, key: str) -> str:
+        return key.strip()
 
     @model_validator(mode="after")
     def validate_runtime(self):
