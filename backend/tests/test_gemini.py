@@ -57,15 +57,37 @@ def test_gemini_sends_structured_text_and_parses_sdk_response(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("status", "code"),
-    [(429, "ai_quota"), (403, "ai_key"), (200, "ai_invalid"), (503, "ai_unavailable")],
+    ("status", "reason", "code"),
+    [
+        (429, None, "ai_quota"),
+        (401, None, "ai_key"),
+        (400, "API_KEY_INVALID", "ai_key"),
+        (403, None, "ai_project_access"),
+        (403, "FREE_TIER_VERIFICATION_REQUIRED", "ai_project_verification"),
+        (200, None, "ai_invalid"),
+        (503, None, "ai_unavailable"),
+    ],
 )
-def test_gemini_failure_codes(monkeypatch, status, code):
+def test_gemini_failure_codes(monkeypatch, status, reason, code):
     def send(_request):
         if status == 200:
             return Response(200, json=candidate('{"score": 100}'))
         return Response(
-            status, json={"error": {"code": status, "message": "service error"}}
+            status,
+            json={
+                "error": {
+                    "code": status,
+                    "message": "service error",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                            "reason": reason,
+                        }
+                    ]
+                    if reason
+                    else [],
+                }
+            },
         )
 
     with pytest.raises(AIError) as error:
@@ -101,3 +123,9 @@ def test_example_marks_missing_data_and_keeps_classification(monkeypatch):
     assert output.severity == "Major"
     assert output.project == "[Clarification needed]"
     assert output.steps == ["[Clarification needed]"]
+
+
+def test_missing_gemini_key_has_a_distinct_error():
+    with pytest.raises(AIError) as error:
+        asyncio.run(Gemini(Settings(gemini_api_key="  ")).review(Content(), "ru"))
+    assert error.value.code == "ai_key_missing"

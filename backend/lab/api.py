@@ -43,6 +43,9 @@ AI_STATUS = {
     "ai_quota": 429,
     "ai_timeout": 504,
     "ai_key": 503,
+    "ai_key_missing": 503,
+    "ai_project_verification": 503,
+    "ai_project_access": 503,
     "ai_invalid": 502,
     "ai_unavailable": 503,
 }
@@ -503,7 +506,7 @@ def claim_review(report_id, user_id, force, token):
                 409, {"code": "review_exists", "review_id": previous[1].id}
             )
         if config.ai_provider == "gemini" and not config.gemini_api_key:
-            raise HTTPException(503, "ai_key")
+            raise HTTPException(503, "ai_key_missing")
         reserve_quota(db, user_id)
         report.review_token = token
         report.review_until = now() + timedelta(seconds=config.ai_timeout_seconds + 20)
@@ -596,7 +599,7 @@ def claim_example(report_id, version_id, user_id):
         snapshot = Content.model_validate(version.content)
         language = db.get(UserSettings, user_id).language
         if config.ai_provider == "gemini" and not config.gemini_api_key:
-            raise HTTPException(503, "ai_key")
+            raise HTTPException(503, "ai_key_missing")
         reserve_quota(db, user_id)
         return snapshot, language
 

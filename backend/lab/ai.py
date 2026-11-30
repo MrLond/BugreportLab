@@ -82,7 +82,7 @@ class Gemini:
         self, content: Content, language: str, schema: type[Result], example: bool
     ) -> Result:
         if not self.config.gemini_api_key:
-            raise AIError("ai_key")
+            raise AIError("ai_key_missing")
         try:
             async with asyncio.timeout(self.config.ai_timeout_seconds):
                 with genai.Client(
@@ -116,8 +116,20 @@ class Gemini:
         except errors.APIError as exc:
             if exc.code == 429:
                 raise AIError("ai_quota") from None
-            if exc.code in (401, 403) or "API_KEY_INVALID" in str(exc):
+            error = str(exc)
+            if (
+                exc.code == 401
+                or "API_KEY_INVALID" in error
+                or "reported as leaked" in error.lower()
+            ):
                 raise AIError("ai_key") from None
+            if exc.code == 403:
+                code = (
+                    "ai_project_verification"
+                    if "FREE_TIER_VERIFICATION_REQUIRED" in error
+                    else "ai_project_access"
+                )
+                raise AIError(code) from None
             if exc.code in (408, 504):
                 raise AIError("ai_timeout") from None
             raise AIError("ai_unavailable") from None
