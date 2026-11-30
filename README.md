@@ -48,10 +48,12 @@ docker compose ps
 
 Откройте [http://localhost:8080](http://localhost:8080). В этом режиме API принимает локального пользователя без Telegram. Контейнер запускает миграции автоматически. Docker публикует порт только на loopback. Подключайте публичный прокси только после запуска в production.
 
-Если сборка выполняется за корпоративным HTTPS-прокси и доверенный сертификат отсутствует в образе, передайте PEM-сертификат через BuildKit. Проверка TLS останется включённой.
+Если сборка выполняется за корпоративным HTTPS-прокси, передайте его публичный PEM-сертификат CA. Проверка TLS останется включённой.
 
 ```sh
-docker build --secret id=build_ca,src=/путь/к/доверенному-ca.pem -t bugreport-lab:1.0 .
+docker build \
+  --build-arg BUILD_CA_CERT_BASE64="$(base64 < /путь/к/доверенному-ca.pem | tr -d '\n')" \
+  -t bugreport-lab:1.0 .
 APP_ENV=development docker compose up --no-build -d web
 ```
 
