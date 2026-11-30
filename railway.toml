@@ -1,0 +1,15 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "python -m lab.railway"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
+numReplicas = 1
+requiredMountPath = "/data"
+overlapSeconds = 0
+drainingSeconds = 15
+sleepApplication = false
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

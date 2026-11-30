@@ -1,0 +1,33 @@
+name: bugreport-lab
+services:
+  web:
+    build: .
+    image: bugreport-lab:1.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    volumes:
+      - lab-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
+      interval: 20s
+      timeout: 4s
+      retries: 4
+  bot:
+    profiles: ["telegram"]
+    build: .
+    image: bugreport-lab:1.0
+    command: ["python", "-m", "lab.bot"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  lab-data:
